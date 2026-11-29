@@ -85,8 +85,6 @@ public class AppleIdentityProviderEndpoint {
                     try {
                         return callback.authenticated(federatedIdentity);
                     } catch (ModelDuplicateException e) {
-                        // duplicate callback delivery (LB/proxy retry) raced first-broker-login into a duplicate
-                        // federated-identity insert; the link now exists, so a second pass logs in normally (upstream issue #117)
                         logger.warn("Duplicate federated identity during apple callback, retrying as existing-user login", e);
                         return callback.authenticated(federatedIdentity);
                     }

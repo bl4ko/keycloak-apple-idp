@@ -120,14 +120,13 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
 
         FederatedIdentityModel existingLink = this.session.users().getFederatedIdentity(realm, existing, providerAlias);
         if (existingLink != null) {
-            return; // The keycloak user has already been linked to this provider; can be the same Apple user or not; either way we're done
+            return;
         }
 
         FederatedIdentityModel newLink = new FederatedIdentityModel(providerAlias, context.getId(), context.getUsername());
         this.session.users().addFederatedIdentity(realm, existing, newLink);
     }
 
-    // NOTE: slightly modified version of OIDCIdentityProvider.validateJWT
     private BrokeredIdentityContext validateAppleIdToken(EventBuilder event, String subjectToken) {
         event.detail("validation_method", "signature");
         if (getConfig().isUseJwksUrl()) {
@@ -187,7 +186,6 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
     }
 
     public BrokeredIdentityContext sendTokenRequest(String authorizationCode, String clientId, String userDataJson, AuthenticationSessionModel authSession, String redirectUri) throws IOException {
-        // retry transient connection failures (e.g. NoHttpResponseException on stale pooled connections), see upstream issue #116
         SimpleHttp.Response response = Retry.withRetry(() -> generateTokenRequest(authorizationCode, clientId, redirectUri).asResponse(), 3);
 
         if (response.getStatus() > 299) {
@@ -260,7 +258,6 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
             try {
                 JWSInput jws = new JWSInput(clientSecret);
                 JsonWebToken token = jws.readJsonContent(JsonWebToken.class);
-                // 5-minute margin so the secret can't expire while a token request is in flight
                 return token.getExp() != null && Time.currentTime() + 300 < token.getExp();
             } catch (JWSInputException e) {
                 logger.debug("Secret is not a valid JWS");
@@ -301,7 +298,6 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
                 context.setLastName(appleUser.getLastName());
             }
         } catch (Exception e) {
-            // do nothing
         }
         return context;
     }
