@@ -1,4 +1,0 @@
-gradlew
-klausbetz
-temurin
-userinfo
