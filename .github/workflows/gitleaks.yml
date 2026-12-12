@@ -15,4 +15,4 @@ concurrency:
 
 jobs:
   scan:
-    uses: bl4ko/shared-actions/.github/workflows/gitleaks.yml@93c21535505440a8547a7fc09649d654dccd1585 # main
+    uses: bl4ko/shared-actions/.github/workflows/gitleaks.yml@ad94bbd023d53b5da54aef5eb10c95202e89feaa # main
