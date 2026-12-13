@@ -288,7 +288,7 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
         }
     }
 
-    private BrokeredIdentityContext handleUserJson(BrokeredIdentityContext context, String userJson) {
+    BrokeredIdentityContext handleUserJson(BrokeredIdentityContext context, String userJson) {
         try {
             AppleUserRepresentation appleUser = parseUser(userJson);
             if (appleUser.getFirstName() != null && (context.getFirstName() == null || context.getFirstName().isBlank())) {
@@ -297,7 +297,8 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
             if (appleUser.getLastName() != null && (context.getLastName() == null || context.getLastName().isBlank())) {
                 context.setLastName(appleUser.getLastName());
             }
-        } catch (Exception e) {
+        } catch (JsonProcessingException e) {
+            logger.warnf(e, "Failed to parse Apple user JSON for provider %s", getConfig().getAlias());
         }
         return context;
     }
