@@ -35,6 +35,11 @@ java {
     withJavadocJar()
 }
 
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 publishing {
     publications {
         maven(MavenPublication) {
