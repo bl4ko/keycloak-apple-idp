@@ -22,6 +22,7 @@ import org.keycloak.crypto.ServerECDSASignatureSignerContext;
 import org.keycloak.events.Details;
 import org.keycloak.events.Errors;
 import org.keycloak.events.EventBuilder;
+import org.keycloak.http.simple.SimpleHttpRequest;
 import org.keycloak.jose.jws.JWSBuilder;
 import org.keycloak.jose.jws.JWSInput;
 import org.keycloak.jose.jws.JWSInputException;
@@ -277,7 +278,7 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
     }
 
     @Override
-    protected SimpleHttp authenticateTokenRequest(final SimpleHttp tokenRequest) {
+    public SimpleHttpRequest authenticateTokenRequest(final SimpleHttpRequest tokenRequest) {
         String clientId = getConfig().getClientId();
         prepareClientSecret(clientId);
         return tokenRequest
