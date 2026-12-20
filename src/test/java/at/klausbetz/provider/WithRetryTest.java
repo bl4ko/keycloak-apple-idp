@@ -2,7 +2,10 @@ package at.klausbetz.provider;
 
 import org.junit.jupiter.api.Test;
 
+import javax.net.ssl.SSLException;
 import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,5 +39,31 @@ class WithRetryTest {
         }, 3));
         assertEquals("failure 3", e.getMessage());
         assertEquals(3, calls.get());
+    }
+
+    @Test
+    void doesNotRetryTimeoutsSslOrDnsErrors() {
+        AtomicInteger timeoutCalls = new AtomicInteger();
+        assertThrows(SocketTimeoutException.class, () -> Retry.withRetry(() -> {
+            timeoutCalls.incrementAndGet();
+            throw new SocketTimeoutException("read timed out");
+        }, 3));
+        assertEquals(1, timeoutCalls.get());
+
+        AtomicInteger sslCalls = new AtomicInteger();
+        assertThrows(SSLException.class, () -> Retry.withRetry(() -> {
+            sslCalls.incrementAndGet();
+            throw new SSLException("handshake failed");
+        }, 3));
+        assertEquals(1, sslCalls.get());
+
+        AtomicInteger dnsCalls = new AtomicInteger();
+        assertThrows(UnknownHostException.class, () -> Retry.withRetry(() -> {
+            dnsCalls.incrementAndGet();
+            throw new UnknownHostException("appleid.apple.com");
+        }, 3));
+        assertEquals(1, dnsCalls.get());
+
+        assertThrows(IllegalArgumentException.class, () -> Retry.withRetry(() -> "ok", 0));
     }
 }

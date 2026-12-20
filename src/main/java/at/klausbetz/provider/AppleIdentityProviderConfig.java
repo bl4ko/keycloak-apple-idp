@@ -3,11 +3,16 @@ package at.klausbetz.provider;
 import org.keycloak.broker.oidc.OIDCIdentityProviderConfig;
 import org.keycloak.models.IdentityProviderModel;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 public class AppleIdentityProviderConfig extends OIDCIdentityProviderConfig {
 
     private static final String TEAM_ID = "teamId";
     private static final String KEY_ID = "keyId";
     private static final String TOKEN_EXCHANGE_ACCOUNT_LINKING_ENABLED = "tokenExchangeAccountLinkingEnabled";
+    private static final String ALLOWED_APP_IDENTIFIERS = "allowedAppIdentifiers";
+    private static final String ALLOWED_APP_REDIRECT_URIS = "allowedAppRedirectUris";
     private static final String DISPLAY_ICON_CLASSES = "fa fa-apple";
     private static final String DISPLAY_NAME = "displayName";
     private static final String DEFAULT_DISPLAY_NAME = "Sign in with Apple";
@@ -41,6 +46,40 @@ public class AppleIdentityProviderConfig extends OIDCIdentityProviderConfig {
 
     public void setTokenExchangeAccountLinkingEnabled(boolean tokenExchangeAccountLinkingEnabled) {
         getConfig().put(TOKEN_EXCHANGE_ACCOUNT_LINKING_ENABLED, Boolean.toString(tokenExchangeAccountLinkingEnabled));
+    }
+
+    public Set<String> getAllowedAppIdentifiers() {
+        Set<String> allowed = new LinkedHashSet<>();
+        if (getClientId() != null && !getClientId().isBlank()) {
+            allowed.add(getClientId().trim());
+        }
+        addCsvValues(allowed, getConfig().get(ALLOWED_APP_IDENTIFIERS));
+        return allowed;
+    }
+
+    public void setAllowedAppIdentifiers(String allowedAppIdentifiers) {
+        getConfig().put(ALLOWED_APP_IDENTIFIERS, allowedAppIdentifiers);
+    }
+
+    public Set<String> getAllowedAppRedirectUris() {
+        Set<String> allowed = new LinkedHashSet<>();
+        addCsvValues(allowed, getConfig().get(ALLOWED_APP_REDIRECT_URIS));
+        return allowed;
+    }
+
+    public void setAllowedAppRedirectUris(String allowedAppRedirectUris) {
+        getConfig().put(ALLOWED_APP_REDIRECT_URIS, allowedAppRedirectUris);
+    }
+
+    private static void addCsvValues(Set<String> target, String raw) {
+        if (raw == null || raw.isBlank()) {
+            return;
+        }
+        for (String item : raw.split(",")) {
+            if (!item.isBlank()) {
+                target.add(item.trim());
+            }
+        }
     }
 
     @Override

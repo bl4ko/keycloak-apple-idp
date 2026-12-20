@@ -57,7 +57,7 @@ public class AppleIdentityProviderEndpoint {
         String clientId = idpState.getClientId();
         String tabId = idpState.getTabId();
         if (clientId == null || tabId == null) {
-            logger.errorf("Invalid state parameter: %s", state);
+            logger.warn("Invalid Apple broker state parameter");
             return errorIdentityProviderLogin(Messages.INVALID_REQUEST, Response.Status.BAD_REQUEST);
         }
 
@@ -66,7 +66,7 @@ public class AppleIdentityProviderEndpoint {
         var context = session.getContext();
 
         if (error != null) {
-            logger.warn(error + " for broker login " + appleIdentityProvider.getConfig().getProviderId());
+            logger.warnf("%s for broker login %s", AppleIdentityProvider.sanitizeForLog(error, 64), appleIdentityProvider.getConfig().getProviderId());
             if (error.equals(ACCESS_DENIED) || error.equals(USER_CANCELLED_AUTHORIZE)) {
                 sendErrorEvent();
                 return callback.cancelled(this.appleIdentityProvider.getConfig());
@@ -78,7 +78,7 @@ public class AppleIdentityProviderEndpoint {
         }
 
         try {
-            if (authorizationCode != null) {
+            if (authorizationCode != null && !authorizationCode.isBlank()) {
                 appleIdentityProvider.prepareClientSecret(appleIdentityProvider.getConfig().getClientId());
                 BrokeredIdentityContext federatedIdentity = appleIdentityProvider.sendTokenRequest(authorizationCode, appleIdentityProvider.getConfig().getClientId(), user, authSession, Urls.identityProviderAuthnResponse(context.getUri().getBaseUri(), appleIdentityProvider.getConfig().getAlias(), context.getRealm().getName()).toString());
                 if (federatedIdentity != null) {
