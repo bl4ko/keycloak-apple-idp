@@ -48,7 +48,7 @@ jobs:
         with:
           name: apple-identity-provider
           path: tmp-artifacts
-      - run: gh release create "$GITHUB_REF_NAME" tmp-artifacts/* --generate-notes --verify-tag
+      - run: gh release create "$GITHUB_REF_NAME" tmp-artifacts/* --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: curl -fsS --max-time 30 "https://jitpack.io/com/github/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/maven-metadata.xml" || true
