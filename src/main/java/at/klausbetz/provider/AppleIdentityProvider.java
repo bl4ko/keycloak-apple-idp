@@ -28,6 +28,7 @@ import org.keycloak.jose.jws.JWSInput;
 import org.keycloak.jose.jws.JWSInputException;
 import org.keycloak.models.*;
 import org.keycloak.protocol.oidc.OIDCLoginProtocol;
+import org.keycloak.representations.IDToken;
 import org.keycloak.representations.JsonWebToken;
 import org.keycloak.services.ErrorResponseException;
 import org.keycloak.services.Urls;
@@ -272,7 +273,16 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
 
     @Override
     public JsonWebToken validateToken(String encodedToken) {
-        return validateTokenAudience(super.validateToken(encodedToken, true));
+        return validateTokenAudience(validateToken(encodedToken, true));
+    }
+
+    @Override
+    protected JsonWebToken validateToken(String encodedToken, boolean ignoreAudience) {
+        JsonWebToken token = super.validateToken(encodedToken, ignoreAudience);
+        if (Boolean.TRUE.equals(getConfig().isTrustEmail()) && !isEmailVerified(token)) {
+            token.getOtherClaims().remove(IDToken.EMAIL);
+        }
+        return token;
     }
 
     @Override
