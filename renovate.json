@@ -14,5 +14,5 @@
     }
   ],
   "minimumReleaseAge": "3 days",
-  "rebaseWhen": "conflicted"
+  "rebaseWhen": "behind-base-branch"
 }
