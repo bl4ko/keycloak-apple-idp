@@ -28,7 +28,7 @@ import org.keycloak.jose.jws.JWSInput;
 import org.keycloak.jose.jws.JWSInputException;
 import org.keycloak.models.*;
 import org.keycloak.protocol.oidc.OIDCLoginProtocol;
-import org.keycloak.representations.AccessTokenResponse;
+import org.keycloak.representations.IDToken;
 import org.keycloak.representations.JsonWebToken;
 import org.keycloak.services.ErrorResponseException;
 import org.keycloak.services.Urls;
@@ -147,16 +147,6 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
             return;
         }
         this.session.users().addFederatedIdentity(realm, existing, newLink);
-    }
-
-    @Override
-    protected BrokeredIdentityContext extractIdentity(AccessTokenResponse tokenResponse, String accessToken, JsonWebToken idToken) throws IOException {
-        BrokeredIdentityContext identity = super.extractIdentity(tokenResponse, accessToken, idToken);
-        if (Boolean.TRUE.equals(getConfig().isTrustEmail()) && identity.getEmail() != null && !isEmailVerified(idToken)) {
-            identity.setEmail(null);
-            identity.setUsername(idToken.getSubject());
-        }
-        return identity;
     }
 
     static boolean isEmailVerified(JsonWebToken idToken) {
@@ -283,7 +273,16 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
 
     @Override
     public JsonWebToken validateToken(String encodedToken) {
-        return validateTokenAudience(super.validateToken(encodedToken, true));
+        return validateTokenAudience(validateToken(encodedToken, true));
+    }
+
+    @Override
+    protected JsonWebToken validateToken(String encodedToken, boolean ignoreAudience) {
+        JsonWebToken token = super.validateToken(encodedToken, ignoreAudience);
+        if (Boolean.TRUE.equals(getConfig().isTrustEmail()) && !isEmailVerified(token)) {
+            token.getOtherClaims().remove(IDToken.EMAIL);
+        }
+        return token;
     }
 
     @Override
