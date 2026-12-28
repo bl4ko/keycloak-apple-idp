@@ -49,6 +49,7 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
     private static final String TOKEN_URL = "https://appleid.apple.com/auth/token";
     private static final String JWKS_URL = "https://appleid.apple.com/auth/keys";
     private static final String ISSUER = "https://appleid.apple.com";
+    private static final int CLIENT_SECRET_LIFESPAN_SECONDS = 3600;
     private static final int MAX_USER_JSON_LENGTH = 8192;
     private static final int CONNECTION_REQUEST_TIMEOUT_MILLIS = 5000;
     private static final int CONNECT_TIMEOUT_MILLIS = 5000;
@@ -100,7 +101,7 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
                 context = handleUserJson(context, exchangeParams.getUserJson());
             }
         } else if (APPLE_AUTHZ_CODE.equals(exchangeParams.getSubjectTokenType())) {
-            context = exchangeAuthorizationCode(exchangeParams.getSubjectToken(), exchangeParams.getUserJson(), exchangeParams.getAppIdentifier(), exchangeParams.getAppRedirectUri());
+            context = exchangeAuthorizationCode(event, exchangeParams.getSubjectToken(), exchangeParams.getUserJson(), exchangeParams.getAppIdentifier(), exchangeParams.getAppRedirectUri());
         } else {
             event.detail(Details.REASON, OAuth2Constants.SUBJECT_TOKEN_TYPE + " invalid");
             event.error(Errors.INVALID_TOKEN_TYPE);
@@ -172,6 +173,7 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
         JsonWebToken parsedToken;
         try {
             parsedToken = validateTokenAudience(validateToken(subjectToken, true));
+            filterByClaims(parsedToken.getOtherClaims());
         } catch (IdentityBrokerException e) {
             logger.debug("Unable to validate token for exchange", e);
             event.detail(Details.REASON, "token validation failure");
@@ -248,12 +250,7 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
         if (userData != null && !userData.isBlank() && !userData.equals("null")) {
             try {
                 AppleUserRepresentation appleUser = parseUser(userData);
-                if (appleUser.getFirstName() != null) {
-                    user.setFirstName(appleUser.getFirstName());
-                }
-                if (appleUser.getLastName() != null) {
-                    user.setLastName(appleUser.getLastName());
-                }
+                fillMissingNames(user, appleUser);
                 if (appleUser.getProfile() != null) {
                     AbstractJsonUserAttributeMapper.storeUserProfileForMapper(user, appleUser.getProfile(), getConfig().getAlias());
                 }
@@ -358,14 +355,16 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
         jwt.subject(clientId);
         jwt.audience(ISSUER);
         jwt.iat((long) Time.currentTime());
-        jwt.exp(jwt.getIat() + 86400 * 180);
+        jwt.exp(jwt.getIat() + CLIENT_SECRET_LIFESPAN_SECONDS);
         return jwt;
     }
 
-    private BrokeredIdentityContext exchangeAuthorizationCode(String authorizationCode, String userJson, String appIdentifier, String appRedirectUri) {
+    private BrokeredIdentityContext exchangeAuthorizationCode(EventBuilder event, String authorizationCode, String userJson, String appIdentifier, String appRedirectUri) {
         String clientId = getConfig().getClientId();
         if (appIdentifier != null && !appIdentifier.isBlank()) {
             if (!getConfig().getAllowedAppIdentifiers().contains(appIdentifier)) {
+                event.detail(Details.REASON, "app_identifier not allowed");
+                event.error(Errors.INVALID_REQUEST);
                 throw new ErrorResponseException(OAuthErrorException.INVALID_REQUEST, "invalid app_identifier", Response.Status.BAD_REQUEST);
             }
             clientId = appIdentifier;
@@ -373,15 +372,22 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
         String redirectUri;
         if (appRedirectUri != null) {
             if (!getConfig().getAllowedAppRedirectUris().contains(appRedirectUri)) {
+                event.detail(Details.REASON, "app_redirect_uri not allowed");
+                event.error(Errors.INVALID_REQUEST);
                 throw new ErrorResponseException(OAuthErrorException.INVALID_REQUEST, "invalid app_redirect_uri", Response.Status.BAD_REQUEST);
             }
             redirectUri = appRedirectUri;
         } else {
             redirectUri = Urls.identityProviderAuthnResponse(session.getContext().getUri().getBaseUri(), getConfig().getAlias(), session.getContext().getRealm().getName()).toString();
         }
+        prepareClientSecret(clientId);
         try {
-            prepareClientSecret(clientId);
             return sendTokenRequest(authorizationCode, clientId, userJson, null, redirectUri);
+        } catch (IdentityBrokerException e) {
+            logger.debug("Unable to validate token for exchange", e);
+            event.detail(Details.REASON, "token validation failure");
+            event.error(Errors.INVALID_TOKEN);
+            throw new ErrorResponseException(OAuthErrorException.INVALID_TOKEN, "invalid token", Response.Status.BAD_REQUEST);
         } catch (IOException e) {
             logger.warn("Error exchanging apple authorization_code. clientId=" + sanitizeForLog(clientId, 128), e);
             return null;
@@ -390,17 +396,20 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
 
     BrokeredIdentityContext handleUserJson(BrokeredIdentityContext context, String userJson) {
         try {
-            AppleUserRepresentation appleUser = parseUser(userJson);
-            if (appleUser.getFirstName() != null && (context.getFirstName() == null || context.getFirstName().isBlank())) {
-                context.setFirstName(appleUser.getFirstName());
-            }
-            if (appleUser.getLastName() != null && (context.getLastName() == null || context.getLastName().isBlank())) {
-                context.setLastName(appleUser.getLastName());
-            }
+            fillMissingNames(context, parseUser(userJson));
         } catch (JsonProcessingException e) {
             logger.warnf(e, "Failed to parse Apple user JSON for provider %s", getConfig().getAlias());
         }
         return context;
+    }
+
+    private static void fillMissingNames(BrokeredIdentityContext context, AppleUserRepresentation appleUser) {
+        if (appleUser.getFirstName() != null && (context.getFirstName() == null || context.getFirstName().isBlank())) {
+            context.setFirstName(appleUser.getFirstName());
+        }
+        if (appleUser.getLastName() != null && (context.getLastName() == null || context.getLastName().isBlank())) {
+            context.setLastName(appleUser.getLastName());
+        }
     }
 
     AppleUserRepresentation parseUser(String userJson) throws JsonProcessingException {

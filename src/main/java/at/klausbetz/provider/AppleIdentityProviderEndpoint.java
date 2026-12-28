@@ -53,31 +53,31 @@ public class AppleIdentityProviderEndpoint {
             return errorIdentityProviderLogin(Messages.IDENTITY_PROVIDER_MISSING_STATE_ERROR);
         }
 
-        IdentityBrokerState idpState = IdentityBrokerState.encoded(state, realm);
-        String clientId = idpState.getClientId();
-        String tabId = idpState.getTabId();
-        if (clientId == null || tabId == null) {
-            logger.warn("Invalid Apple broker state parameter");
-            return errorIdentityProviderLogin(Messages.INVALID_REQUEST, Response.Status.BAD_REQUEST);
-        }
-
-        AuthenticationSessionModel authSession = this.callback.getAndVerifyAuthenticationSession(state);
-        session.getContext().setAuthenticationSession(authSession);
-        var context = session.getContext();
-
-        if (error != null) {
-            logger.warnf("%s for broker login %s", AppleIdentityProvider.sanitizeForLog(error, 64), appleIdentityProvider.getConfig().getProviderId());
-            if (error.equals(ACCESS_DENIED) || error.equals(USER_CANCELLED_AUTHORIZE)) {
-                sendErrorEvent();
-                return callback.cancelled(this.appleIdentityProvider.getConfig());
-            } else if (error.equals(OAuthErrorException.LOGIN_REQUIRED) || error.equals(OAuthErrorException.INTERACTION_REQUIRED)) {
-                return callback.error(appleIdentityProvider.getConfig(), error);
-            } else {
-                return callback.error(appleIdentityProvider.getConfig(), Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR);
-            }
-        }
-
         try {
+            IdentityBrokerState idpState = IdentityBrokerState.encoded(state, realm);
+            String clientId = idpState.getClientId();
+            String tabId = idpState.getTabId();
+            if (clientId == null || tabId == null) {
+                logger.warn("Invalid Apple broker state parameter");
+                return errorIdentityProviderLogin(Messages.INVALID_REQUEST, Response.Status.BAD_REQUEST);
+            }
+
+            AuthenticationSessionModel authSession = this.callback.getAndVerifyAuthenticationSession(state);
+            session.getContext().setAuthenticationSession(authSession);
+            var context = session.getContext();
+
+            if (error != null) {
+                logger.warnf("%s for broker login %s", AppleIdentityProvider.sanitizeForLog(error, 64), appleIdentityProvider.getConfig().getProviderId());
+                if (error.equals(ACCESS_DENIED) || error.equals(USER_CANCELLED_AUTHORIZE)) {
+                    sendErrorEvent();
+                    return callback.cancelled(this.appleIdentityProvider.getConfig());
+                } else if (error.equals(OAuthErrorException.LOGIN_REQUIRED) || error.equals(OAuthErrorException.INTERACTION_REQUIRED)) {
+                    return callback.error(appleIdentityProvider.getConfig(), error);
+                } else {
+                    return callback.error(appleIdentityProvider.getConfig(), Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR);
+                }
+            }
+
             if (authorizationCode != null && !authorizationCode.isBlank()) {
                 appleIdentityProvider.prepareClientSecret(appleIdentityProvider.getConfig().getClientId());
                 BrokeredIdentityContext federatedIdentity = appleIdentityProvider.sendTokenRequest(authorizationCode, appleIdentityProvider.getConfig().getClientId(), user, authSession, Urls.identityProviderAuthnResponse(context.getUri().getBaseUri(), appleIdentityProvider.getConfig().getAlias(), context.getRealm().getName()).toString());
