@@ -25,14 +25,27 @@ compatible to Keycloak. Differences are as follows:
 
 ## Installation
 
-1. Make sure you have a copy of the latest [JAR](https://github.com/klausbetz/apple-identity-provider-keycloak/releases/latest) or include
-   it as a Maven dependency <a href="https://jitpack.io/#klausbetz/apple-identity-provider-keycloak">
-   <img src="https://jitpack.io/v/klausbetz/apple-identity-provider-keycloak.svg" alt="Release"></a>.
-2. Deploy the JAR file to keycloak (by placing it in `/opt/keycloak/providers` inside your docker container; alternatively see
-   this [guide](https://www.keycloak.org/docs/latest/server_development/index.html#registering-provider-implementations))
-3. Keycloak might need a restart (or a fresh container when using docker)
+The image `ghcr.io/bl4ko/keycloak-apple-idp:<version>` contains only the provider, as `/apple-identity-provider.jar`. Put this JAR in
+`/opt/keycloak/providers` with one of these methods:
 
-See a [`Dockerfile` example](docs/README_docker_installation.md).
+- **Custom Keycloak image**: copy the JAR in your `Dockerfile` (see the [example](docs/README_docker_installation.md)).
+- **Kubernetes init container**: copy the JAR to a volume that Keycloak mounts at `/opt/keycloak/providers`:
+
+  ```yaml
+  initContainers:
+    - name: apple-idp
+      image: ghcr.io/bl4ko/keycloak-apple-idp:1.18.0
+      command: ["sh", "-c", "cp /apple-identity-provider.jar /providers/"]
+      volumeMounts:
+        - name: keycloak-providers
+          mountPath: /providers
+  ```
+
+- **JAR file**: download `apple-identity-provider-<version>.jar` from the [latest release](https://github.com/bl4ko/keycloak-apple-idp/releases/latest).
+  Each file has a `.sha512` checksum.
+- **Maven dependency**: `com.github.bl4ko:keycloak-apple-idp:<version>` from [JitPack](https://jitpack.io/#bl4ko/keycloak-apple-idp).
+
+Restart Keycloak after you add or replace the JAR.
 
 ## Upgrading your existing installation
 
