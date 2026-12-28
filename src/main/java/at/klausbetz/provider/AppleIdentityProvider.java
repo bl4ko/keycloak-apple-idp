@@ -50,6 +50,7 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
     private static final String JWKS_URL = "https://appleid.apple.com/auth/keys";
     private static final String ISSUER = "https://appleid.apple.com";
     private static final int MAX_USER_JSON_LENGTH = 8192;
+    private static final int CONNECTION_REQUEST_TIMEOUT_MILLIS = 5000;
     private static final int CONNECT_TIMEOUT_MILLIS = 5000;
     private static final int SOCKET_TIMEOUT_MILLIS = 10000;
     static final String APPLE_AUTHZ_CODE = "apple-authz-code";
@@ -289,6 +290,7 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
     public SimpleHttp generateTokenRequest(String authorizationCode, String clientId, String redirectUri) {
         prepareClientSecret(clientId);
         return SimpleHttp.doPost(getConfig().getTokenUrl(), session)
+                         .connectionRequestTimeoutMillis(CONNECTION_REQUEST_TIMEOUT_MILLIS)
                          .connectTimeoutMillis(CONNECT_TIMEOUT_MILLIS)
                          .socketTimeOutMillis(SOCKET_TIMEOUT_MILLIS)
                          .param(OAUTH2_PARAMETER_CODE, authorizationCode)

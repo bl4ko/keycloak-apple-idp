@@ -4,7 +4,7 @@ import org.jboss.logging.Logger;
 
 import javax.net.ssl.SSLException;
 import java.io.IOException;
-import java.net.SocketTimeoutException;
+import java.io.InterruptedIOException;
 import java.net.UnknownHostException;
 
 final class Retry {
@@ -27,7 +27,7 @@ final class Retry {
         for (int attempt = 1; attempt <= attempts; attempt++) {
             try {
                 return action.get();
-            } catch (SocketTimeoutException | SSLException | UnknownHostException e) {
+            } catch (InterruptedIOException | SSLException | UnknownHostException e) {
                 throw e;
             } catch (IOException e) {
                 lastFailure = e;

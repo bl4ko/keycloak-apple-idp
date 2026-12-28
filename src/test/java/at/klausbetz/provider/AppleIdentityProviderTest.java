@@ -1,13 +1,5 @@
 package at.klausbetz.provider;
 
-import jakarta.ws.rs.SeBootstrap;
-import jakarta.ws.rs.core.Application;
-import jakarta.ws.rs.core.EntityPart;
-import jakarta.ws.rs.core.Link;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.UriBuilder;
-import jakarta.ws.rs.core.Variant;
 import jakarta.ws.rs.ext.RuntimeDelegate;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +9,6 @@ import org.keycloak.broker.provider.IdentityBrokerException;
 import org.keycloak.representations.JsonWebToken;
 
 import java.util.Set;
-import java.util.concurrent.CompletionStage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -169,73 +160,5 @@ class AppleIdentityProviderTest {
         assertEquals("a_b_c", AppleIdentityProvider.sanitizeForLog("a\rb\nc", 64));
         assertEquals("12345...(truncated)", AppleIdentityProvider.sanitizeForLog("1234567890", 5));
         assertEquals("<null>", AppleIdentityProvider.sanitizeForLog(null, 10));
-    }
-
-    private static final class StubRuntimeDelegate extends RuntimeDelegate {
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public <T> HeaderDelegate<T> createHeaderDelegate(Class<T> type) {
-            if (MediaType.class.equals(type)) {
-                return (HeaderDelegate<T>) new HeaderDelegate<MediaType>() {
-                    @Override
-                    public MediaType fromString(String value) {
-                        String[] parts = value.split("/", 2);
-                        return new MediaType(parts[0], parts.length > 1 ? parts[1] : MediaType.MEDIA_TYPE_WILDCARD);
-                    }
-
-                    @Override
-                    public String toString(MediaType value) {
-                        return value.getType() + "/" + value.getSubtype();
-                    }
-                };
-            }
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public UriBuilder createUriBuilder() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public Response.ResponseBuilder createResponseBuilder() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public Variant.VariantListBuilder createVariantListBuilder() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public <T> T createEndpoint(Application application, Class<T> endpointType) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public Link.Builder createLinkBuilder() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public SeBootstrap.Configuration.Builder createConfigurationBuilder() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public CompletionStage<SeBootstrap.Instance> bootstrap(Application application, SeBootstrap.Configuration configuration) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public CompletionStage<SeBootstrap.Instance> bootstrap(Class<? extends Application> clazz, SeBootstrap.Configuration configuration) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public EntityPart.Builder createEntityPartBuilder(String partName) {
-            throw new UnsupportedOperationException();
-        }
     }
 }

@@ -1,5 +1,6 @@
 package at.klausbetz.provider;
 
+import org.apache.http.conn.ConnectTimeoutException;
 import org.junit.jupiter.api.Test;
 
 import javax.net.ssl.SSLException;
@@ -49,6 +50,13 @@ class WithRetryTest {
             throw new SocketTimeoutException("read timed out");
         }, 3));
         assertEquals(1, timeoutCalls.get());
+
+        AtomicInteger connectCalls = new AtomicInteger();
+        assertThrows(ConnectTimeoutException.class, () -> Retry.withRetry(() -> {
+            connectCalls.incrementAndGet();
+            throw new ConnectTimeoutException("connect timed out");
+        }, 3));
+        assertEquals(1, connectCalls.get());
 
         AtomicInteger sslCalls = new AtomicInteger();
         assertThrows(SSLException.class, () -> Retry.withRetry(() -> {
