@@ -28,6 +28,7 @@ import org.keycloak.jose.jws.JWSInput;
 import org.keycloak.jose.jws.JWSInputException;
 import org.keycloak.models.*;
 import org.keycloak.protocol.oidc.OIDCLoginProtocol;
+import org.keycloak.representations.AccessTokenResponse;
 import org.keycloak.representations.JsonWebToken;
 import org.keycloak.services.ErrorResponseException;
 import org.keycloak.services.Urls;
@@ -146,6 +147,16 @@ public class AppleIdentityProvider extends OIDCIdentityProvider implements Socia
             return;
         }
         this.session.users().addFederatedIdentity(realm, existing, newLink);
+    }
+
+    @Override
+    protected BrokeredIdentityContext extractIdentity(AccessTokenResponse tokenResponse, String accessToken, JsonWebToken idToken) throws IOException {
+        BrokeredIdentityContext identity = super.extractIdentity(tokenResponse, accessToken, idToken);
+        if (Boolean.TRUE.equals(getConfig().isTrustEmail()) && identity.getEmail() != null && !isEmailVerified(idToken)) {
+            identity.setEmail(null);
+            identity.setUsername(idToken.getSubject());
+        }
+        return identity;
     }
 
     static boolean isEmailVerified(JsonWebToken idToken) {
